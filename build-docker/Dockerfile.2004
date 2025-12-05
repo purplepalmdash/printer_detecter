@@ -1,0 +1,37 @@
+# 使用基础 Ubuntu 20.04 镜像
+FROM ubuntu:20.04
+
+# 避免交互式提示
+ENV DEBIAN_FRONTEND=noninteractive
+
+# 安装基础构建工具和 Wails 依赖 (WebKit 4.0)
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    pkg-config \
+    libgtk-3-dev \
+    libwebkit2gtk-4.0-dev \
+    curl \
+    wget \
+    git \
+    npm \
+    && rm -rf /var/lib/apt/lists/*
+
+# 安装 Go 1.21 (Wails 推荐)
+RUN wget https://go.dev/dl/go1.21.6.linux-amd64.tar.gz && \
+    tar -C /usr/local -xzf go1.21.6.linux-amd64.tar.gz && \
+    rm go1.21.6.linux-amd64.tar.gz
+ENV PATH=$PATH:/usr/local/go/bin
+
+# 安装 Wails CLI
+RUN go install github.com/wailsapp/wails/v2/cmd/wails@latest
+ENV PATH=$PATH:/root/go/bin
+
+# 升级 Node.js (Vite 需要) - Ubuntu 20.04 默认 Node 很老
+RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
+    apt-get install -y nodejs
+
+# 设置工作目录
+WORKDIR /app
+
+# 预备脚本：将源码挂载进来后，执行构建
+CMD ["/bin/bash", "-c", "cd printer-gui && wails build -o printer-gui-ubuntu2004 && cp build/bin/printer-gui-ubuntu2004 /output/"]
